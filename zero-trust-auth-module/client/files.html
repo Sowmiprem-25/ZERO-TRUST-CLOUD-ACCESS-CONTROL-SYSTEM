@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud File Storage | Zero-Trust System</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .file-list {
+            margin-top: 1.5rem;
+            list-style: none;
+            padding: 0;
+        }
+
+        .file-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid var(--accent);
+        }
+
+        .file-item span {
+            color: var(--text-light);
+            font-family: 'JetBrains Mono';
+            font-size: 0.9rem;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(148, 137, 121, 0.3);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            text-align: center;
+            margin-top: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: rgba(148, 137, 121, 0.05);
+        }
+
+        .download-btn {
+            background: rgba(148, 137, 121, 0.2);
+            color: var(--accent);
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .download-btn:hover {
+            background: var(--accent);
+            color: var(--bg-main);
+        }
+
+        .upload-input {
+            margin-top: 1rem;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .form-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-sm);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="dashboard-page">
+        <nav class="dash-nav">
+            <a href="cloud-dashboard.html" class="nav-brand">
+                <div class="brand-icon">📁</div>
+                <div>
+                    <div class="brand-name">Zero-Trust CACS</div>
+                    <div class="brand-sub">⬅ Back to Services</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+            </div>
+        </nav>
+
+        <main class="dash-content">
+            <div class="dash-hero">
+                <h1>Cloud File <span>Storage</span></h1>
+                <p>Encrypted object storage. File access is continuously evaluated by the Policy Engine.</p>
+            </div>
+
+            <!-- Upload Panel -->
+            <div id="uploadModule" class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon">☁️</div>
+                    <div class="panel-title">Secure Upload Gateway</div>
+                </div>
+                <div class="upload-area">
+                    <p style="color: var(--text-muted);">Simulate file upload to secure bucket</p>
+                    <div class="upload-input">
+                        <input type="text" id="filenameInput" class="form-input" placeholder="e.g. secret_keys.txt" />
+                        <button class="btn-primary" onclick="simulateUpload()"
+                            style="width:auto; padding:0 1.5rem;">Upload Document</button>
+                    </div>
+                    <div id="uploadStatus" style="margin-top: 1rem; font-size: 0.85rem;"></div>
+                </div>
+            </div>
+
+            <!-- Files List Panel -->
+            <div class="panel" style="margin-top: 1.5rem;">
+                <div class="panel-header">
+                    <div class="panel-icon">📋</div>
+                    <div class="panel-title">Bucket Directory</div>
+                </div>
+                <!-- Content fetched from API goes here -->
+                <div id="filesContainer">
+                    <p style="color:var(--text-muted)">Querying Policy Engine for bucket access...</p>
+                </div>
+            </div>
+
+        </main>
+        <footer class="dash-footer">
+            🛡️ Zero-Trust Cloud Access Control System · Module 4
+        </footer>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('zt_token');
+
+        if (!token) window.location.href = 'login.html';
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('zt_token');
+            localStorage.removeItem('zt_user');
+            window.location.href = 'login.html';
+        });
+
+        // ─── Fetch Files ──────────────────────────────────────────────────────────
+        async function fetchFiles() {
+            const container = document.getElementById('filesContainer');
+            try {
+                const res = await fetch(`${API}/api/cloud/files`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    const fileListHtml = data.data.map(file => `
+                        <li class="file-item">
+                            <span>📄 ${file}</span>
+                            <button class="download-btn" onclick="alert('Downloading ${file} (simulated)')">↓ Download</button>
+                        </li>
+                    `).join('');
+
+                    container.innerHTML = `
+                        <div style="color: var(--success); margin-bottom: 1rem; font-size: 0.85rem;">
+                            [Authorized] Engine Reason: ${data.reason}
+                        </div>
+                        <ul class="file-list">${fileListHtml}</ul>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div style="color: var(--danger); font-size: 0.9rem; font-family: 'JetBrains Mono';">
+                            🚨 System Interlocked: 403 Forbidden <br>
+                            Engine Output: ${data.message || 'Access Denied'}
+                        </div>
+                    `;
+                    // Hide upload panel on rejection
+                    document.getElementById('uploadModule').style.display = 'none';
+                }
+            } catch (err) {
+                container.innerHTML = `<span style="color:var(--danger)">Connection to resource server failed.</span>`;
+            }
+        }
+
+        // ─── Simulate Upload ──────────────────────────────────────────────────────
+        async function simulateUpload() {
+            const statusDiv = document.getElementById('uploadStatus');
+            const filename = document.getElementById('filenameInput').value.trim();
+
+            if (!filename) {
+                statusDiv.innerHTML = `<span style="color:var(--danger)">Please enter a filename.</span>`;
+                return;
+            }
+
+            statusDiv.innerHTML = `<span class="pulse-dot"></span> Validating upload policy...`;
+
+            try {
+                const res = await fetch(`${API}/api/cloud/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ filename })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    statusDiv.innerHTML = `<span style="color:var(--success)">✅ ${data.message} - [Policy: ${data.reason}]</span>`;
+                    document.getElementById('filenameInput').value = '';
+
+                    // Add logic to briefly show it in the UI list
+                    const ul = document.querySelector('.file-list');
+                    if (ul) {
+                        ul.innerHTML += `
+                        <li class="file-item" style="border-left-color: var(--success);">
+                            <span>📄 ${data.data.uploadedFile} <small style="color:var(--success)">(New)</small></span>
+                            <button class="download-btn">↓ Download</button>
+                        </li>
+                        `;
+                    }
+                } else {
+                    statusDiv.innerHTML = `<span style="color:var(--danger)">❌ Upload Rejected: ${data.message || 'Access Denied'}</span>`;
+                }
+            } catch (err) {
+                statusDiv.innerHTML = `<span style="color:var(--danger)">Connection to upload pool failed.</span>`;
+            }
+        }
+
+        // Init
+        fetchFiles();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud Database Node | Zero-Trust System</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .db-panel {
+            margin-top: 1.5rem;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .data-card {
+            background: rgba(148, 137, 121, 0.05);
+            border: 1px solid rgba(148, 137, 121, 0.2);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .data-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .data-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-light);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .records-table th,
+        .records-table td {
+            text-align: left;
+            padding: 0.8rem;
+            border-bottom: 1px solid rgba(148, 137, 121, 0.1);
+        }
+
+        .records-table th {
+            color: var(--accent);
+        }
+
+        .records-table tr:hover {
+            background: rgba(148, 137, 121, 0.05);
+        }
+
+        .blurred-data {
+            filter: blur(4px);
+            user-select: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="dashboard-page">
+        <nav class="dash-nav">
+            <a href="cloud-dashboard.html" class="nav-brand">
+                <div class="brand-icon">🗄️</div>
+                <div>
+                    <div class="brand-name">Zero-Trust CACS</div>
+                    <div class="brand-sub">⬅ Back to Services</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+            </div>
+        </nav>
+
+        <main class="dash-content">
+            <div class="dash-hero">
+                <h1>Master <span>Database Engine</span></h1>
+                <p>Establishing Zero-Trust encrypted connection pipeline...</p>
+            </div>
+
+            <div id="connectionStatus"
+                style="font-family: 'JetBrains Mono'; color: var(--accent); margin-bottom: 1.5rem;">
+                > Validating policy module parameters...
+            </div>
+
+            <div id="dbContent" style="display: none;">
+                <!-- Telemetry Metrics -->
+                <div class="panel db-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">📊</div>
+                        <div class="panel-title">Node Telemetry</div>
+                    </div>
+                    <div class="data-grid" id="telemetryGrid">
+                        <!-- Populated via API -->
+                    </div>
+                </div>
+
+                <!-- Protected DB Records Table -->
+                <div class="panel db-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">🔐</div>
+                        <div class="panel-title">Indexed Records (<span id="userClearanceLabel">Scanning...</span>)
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="records-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Payload Object</th>
+                                    <th>Integrity Check</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsBody">
+                                <!-- Populated via API or blurred depending on role -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorOverlay"
+                style="display: none; background: rgba(0,0,0,0.4); padding: 2rem; border-radius: 8px; border-left: 4px solid var(--danger);">
+                <h3 style="color:var(--danger); margin-bottom: 0.5rem; font-family:'JetBrains Mono'">[403 FORBIDDEN]
+                    CONNECTION TERMINATED</h3>
+                <p id="errorReason" style="color:var(--text-light);"></p>
+            </div>
+
+        </main>
+
+        <footer class="dash-footer">
+            🛡️ Zero-Trust Cloud Access Control System · Module 4
+        </footer>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('zt_token');
+        const user = JSON.parse(localStorage.getItem('zt_user') || '{}');
+
+        if (!token) window.location.href = 'login.html';
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('zt_token');
+            localStorage.removeItem('zt_user');
+            window.location.href = 'login.html';
+        });
+
+        async function initDB() {
+            const statusBox = document.getElementById('connectionStatus');
+
+            try {
+                const res = await fetch(`${API}/api/cloud/database`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const responseData = await res.json();
+
+                if (res.ok && responseData.success) {
+                    // Approved
+                    statusBox.innerHTML = `> [CONNECTED] Zero-Trust Enclave Established.<br>> Policy Action: <span style="color:var(--success)">${responseData.reason}</span>`;
+                    document.getElementById('dbContent').style.display = 'block';
+
+                    const data = responseData.data;
+
+                    // Build Telemetry grid
+                    document.getElementById('telemetryGrid').innerHTML = `
+                        <div class="data-card">
+                            <div class="data-label">Active Connections</div>
+                            <div class="data-value">${data.activeConnections}</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">Node Health</div>
+                            <div class="data-value" style="color: var(--success)">${data.nodeHealth}</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">Replication Factor</div>
+                            <div class="data-value">${data.dataReplication !== undefined ? (data.dataReplication ? 'Enabled' : 'Disabled') : '<span class="blurred-data">Hidden</span>'}</div>
+                        </div>
+                    `;
+
+                    // Build Protected Records Table
+                    const tbody = document.getElementById('recordsBody');
+                    document.getElementById('userClearanceLabel').textContent = user.role.toUpperCase() + ' Clearance';
+
+                    if (user.role === 'admin' && data.privateRecords) {
+                        tbody.innerHTML = data.privateRecords.map(rec => `
+                            <tr>
+                                <td>${rec.id}</td>
+                                <td style="color:var(--text-light)">{ secretKey: '${rec.secret}'... }</td>
+                                <td style="color:var(--success)">PASSED</td>
+                                <td><button class="btn-primary" style="padding: 0.2rem 0.5rem; font-size:0.7rem; width:auto">Modify</button></td>
+                            </tr>
+                        `).join('');
+                    } else if (user.role === 'user') {
+                        // Users get limited visibility, mask the payload rows
+                        tbody.innerHTML = `
+                            <tr>
+                                <td>1</td>
+                                <td><span class="blurred-data">{ secretKey: 'xxxx' }</span></td>
+                                <td><span class="blurred-data">UNKNOWN</span></td>
+                                <td><button disabled style="background:#555; color:#999; border:none; padding:4px; font-size:0.75rem; border-radius:4px; cursor:not-allowed">Locked</button></td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td><span class="blurred-data">{ secretKey: 'xxxx' }</span></td>
+                                <td><span class="blurred-data">UNKNOWN</span></td>
+                                <td><button disabled style="background:#555; color:#999; border:none; padding:4px; font-size:0.75rem; border-radius:4px; cursor:not-allowed">Locked</button></td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="text-align:center; padding: 1.5rem; color: var(--danger)">
+                                    Engine Notice: Your user role prevents traversing deeper into the relational bucket.
+                                </td>
+                            </tr>
+                        `;
+                    }
+                } else {
+                    // Engine Blocked
+                    statusBox.style.display = 'none';
+                    const errLayer = document.getElementById('errorOverlay');
+                    errLayer.style.display = 'block';
+                    document.getElementById('errorReason').textContent = `Reason: ${responseData.message || 'Access Denied'}`;
+                }
+            } catch (err) {
+                statusBox.innerHTML = `> <span style="color:var(--danger)">[FATAL] Gateway Error Connecting to Cloud DB.</span>`;
+            }
+        }
+
+        setTimeout(initDB, 500); // slight delay for visual connection building effect
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Zero-Trust Cloud Access Control System</title>
+    <meta name="description"
+        content="Secure login to the Zero-Trust Cloud Access Control System with JWT authentication." />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <!-- Background effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <main class="auth-page">
+        <!-- Brand -->
+        <a href="#" class="brand">
+            <div class="brand-icon">🛡️</div>
+            <div>
+                <div class="brand-name">Zero-Trust CACS</div>
+                <div class="brand-sub">Cloud Access Control System</div>
+            </div>
+        </a>
+
+        <!-- Auth Card -->
+        <div class="auth-card">
+            <!-- Card Header -->
+            <div class="card-header">
+                <div class="badge">🔐 &nbsp;Secure Authentication</div>
+                <h1>Welcome Back</h1>
+                <p>Sign in with your credentials to continue</p>
+            </div>
+
+            <!-- Alert -->
+            <div id="alert" class="alert" role="alert"></div>
+
+            <!-- Form -->
+            <form class="auth-form" id="loginForm" novalidate>
+
+                <!-- Email -->
+                <div class="form-group" id="emailGroup">
+                    <label for="email">
+                        <span class="label-icon">📧</span> Email Address
+                    </label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">📧</span>
+                        <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email"
+                            aria-describedby="emailError" />
+                    </div>
+                    <span class="field-error" id="emailError">Enter a valid email address.</span>
+                </div>
+
+                <!-- Password -->
+                <div class="form-group" id="passwordGroup">
+                    <label for="password">
+                        <span class="label-icon">🔑</span> Password
+                    </label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">🔑</span>
+                        <input type="password" id="password" name="password" placeholder="Enter your password"
+                            autocomplete="current-password" aria-describedby="passwordError" />
+                        <button type="button" class="pwd-toggle" id="togglePwd"
+                            aria-label="Toggle password visibility">👁</button>
+                    </div>
+                    <span class="field-error" id="passwordError">Password is required.</span>
+                </div>
+
+                <!-- Submit -->
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span class="btn-spinner" id="spinner"></span>
+                    <span id="btnText">🔓 &nbsp;Sign In</span>
+                </button>
+            </form>
+
+            <div class="divider">or</div>
+
+            <div class="card-footer">
+                New to Zero-Trust? <a href="register.html">Create Account</a>
+            </div>
+        </div>
+
+        <div class="security-info">
+            🔒 &nbsp;JWT Protected · bcrypt Verified · Zero-Trust Architecture
+        </div>
+    </main>
+
+    <script>
+        const API = 'http://localhost:5000';
+
+        if (localStorage.getItem('zt_token')) {
+            const user = JSON.parse(localStorage.getItem('zt_user') || '{}');
+            window.location.href = (user.role || 'user') + '-dashboard.html';
+        }
+
+        // Toggle password visibility
+        document.getElementById('togglePwd').addEventListener('click', () => {
+            const pwd = document.getElementById('password');
+            const btn = document.getElementById('togglePwd');
+            if (pwd.type === 'password') {
+                pwd.type = 'text';
+                btn.textContent = '🙈';
+            } else {
+                pwd.type = 'password';
+                btn.textContent = '👁';
+            }
+        });
+
+        // Show alert
+        function showAlert(message, type) {
+            const el = document.getElementById('alert');
+            el.className = `alert ${type} show`;
+            el.innerHTML = (type === 'success' ? '✅' : '❌') + ' &nbsp;' + message;
+            setTimeout(() => { el.className = 'alert'; }, 5000);
+        }
+
+        // Validate fields
+        function validate(id, groupId, condition) {
+            const group = document.getElementById(groupId);
+            if (!condition) { group.classList.add('has-error'); return false; }
+            group.classList.remove('has-error');
+            return true;
+        }
+
+        // Clear errors on input
+        ['email', 'password'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById(id + 'Group').classList.remove('has-error');
+            });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Validation
+            let valid = true;
+            valid = validate('email', 'emailGroup', /^\S+@\S+\.\S+$/.test(email)) && valid;
+            valid = validate('password', 'passwordGroup', password.length > 0) && valid;
+            if (!valid) return;
+
+            // Loading state
+            const btn = document.getElementById('submitBtn');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btnText');
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.textContent = 'Authenticating…';
+
+            try {
+                const res = await fetch(`${API}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('zt_token', data.token);
+                    localStorage.setItem('zt_user', JSON.stringify(data.user));
+                    showAlert('Login successful! Redirecting to dashboard…', 'success');
+                    setTimeout(() => { window.location.href = data.user.role + '-dashboard.html'; }, 1000);
+                } else {
+                    showAlert(data.message || 'Login failed. Please check your credentials.', 'error');
+                }
+            } catch (err) {
+                showAlert('Unable to connect to the server. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.innerHTML = '🔓 &nbsp;Sign In';
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zero-Trust Security Engine Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .test-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .policy-btn {
+            background: rgba(148, 137, 121, 0.15);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+
+        .policy-btn:hover {
+            background: rgba(148, 137, 121, 0.3);
+            border-color: var(--accent);
+        }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        .log-table th,
+        .log-table td {
+            text-align: left;
+            padding: 0.8rem;
+            border-bottom: 1px solid rgba(148, 137, 121, 0.1);
+        }
+
+        .log-table th {
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-granted {
+            color: var(--success);
+        }
+
+        .status-denied {
+            color: var(--danger);
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="dashboard-page">
+        <nav class="dash-nav">
+            <a href="admin-dashboard.html" class="nav-brand">
+                <div class="brand-icon">🛡️</div>
+                <div>
+                    <div class="brand-name">Zero-Trust CACS</div>
+                    <div class="brand-sub">⬅ Back to Profile</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+            </div>
+        </nav>
+
+        <main class="dash-content">
+            <div class="dash-hero">
+                <h1>Security Engine <span>Terminal</span></h1>
+                <p><span class="pulse-dot"></span> Active Policy Enforcement & Real-Time Auth Traversal</p>
+            </div>
+
+            <!-- Simulation Module -->
+            <div class="panel" style="margin-bottom: 2rem;">
+                <div class="panel-header">
+                    <div class="panel-icon">📡</div>
+                    <div class="panel-title">Simulate Cloud Resource Access (Live Engine Evaluation)</div>
+                </div>
+                <div class="test-panel">
+                    <button class="policy-btn" onclick="testResource('/api/cloud/files')">📁 Fetch Cloud Files</button>
+                    <button class="policy-btn" onclick="testResource('/api/cloud/database')">🗄️ Connect to
+                        Database</button>
+                    <button class="policy-btn" onclick="testResource('/api/cloud/services')">⚙️ Access DevOps
+                        Services</button>
+                </div>
+                <div id="testOutput"
+                    style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; font-family: 'JetBrains Mono'; font-size: 0.8rem; min-height: 50px; color: var(--text-light);">
+                    > Awaiting simulation payload...
+                </div>
+            </div>
+
+            <!-- Zero-Trust Audit Logs -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon">📜</div>
+                    <div class="panel-title">Zero-Trust Engine Policy Decisions</div>
+                    <button class="policy-btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem; margin-left: auto;"
+                        onclick="loadPolicyLogs()">🔄 Refresh Live Logs</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="log-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Identity</th>
+                                <th>Role</th>
+                                <th>Resource Payload</th>
+                                <th>Policy Action</th>
+                                <th>System Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align:center;">Loading evaluations...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+        <footer class="dash-footer">
+            🛡️ &nbsp;Zero-Trust Cloud Access Control System · Module 3: Policy Engine · v1.0.0
+        </footer>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const token = localStorage.getItem('zt_token');
+
+        if (!token) { window.location.href = 'login.html'; }
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('zt_token');
+            localStorage.removeItem('zt_user');
+            window.location.href = 'login.html';
+        });
+
+        // Test Resource Fetching function
+        async function testResource(endpoint) {
+            const out = document.getElementById('testOutput');
+            out.innerHTML = `> Establishing secure connection to ${endpoint}...`;
+            out.style.color = "var(--text-light)";
+
+            try {
+                const res = await fetch(`${API}${endpoint}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    out.style.color = "var(--success)";
+                    out.innerHTML = `> [${res.status} OK] ${data.message} <br>> Payload Data: ${JSON.stringify(data.data)}`;
+                } else {
+                    out.style.color = "var(--danger)";
+                    out.innerHTML = `> [${res.status} DENIED] Engine Intercepted Request. <br>> Reason: ${data.message}`;
+                }
+                setTimeout(loadPolicyLogs, 600); // refresh the logs slightly after evaluation
+            } catch (err) {
+                out.innerHTML = `> Error connecting to resource server.`;
+            }
+        }
+
+        // Fetch Policy Logs Function
+        async function loadPolicyLogs() {
+            try {
+                const res = await fetch(`${API}/api/policy/logs`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                const tbody = document.getElementById('logsTableBody');
+
+                if (data.success && data.logs.length > 0) {
+                    tbody.innerHTML = data.logs.map(log => {
+                        const actionClass = log.action === 'Allowed' ? 'status-granted' : 'status-denied';
+                        return `
+                        <tr>
+                            <td>${new Date(log.timestamp).toLocaleString()}</td>
+                            <td style="color:var(--text-light)">${log.userEmail}</td>
+                            <td><span style="border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; font-size: 0.65rem;">${log.role.toUpperCase()}</span></td>
+                            <td style="color:var(--accent)">${log.resource}</td>
+                            <td class="${actionClass}">${log.action}</td>
+                            <td style="color:var(--text-muted); font-size: 0.75rem;">${log.reason}</td>
+                        </tr>`;
+                    }).join('');
+                } else if (data.success) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No policy decisions recorded yet.</td></tr>`;
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">Access Denied to Security Logs. (Requires Admin clearance)</td></tr>`;
+                }
+            } catch (err) {
+                document.getElementById('logsTableBody').innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">Network error fetching logs.</td></tr>`;
+            }
+        }
+
+        loadPolicyLogs();
+    </script>
+</body>
+
+</html>

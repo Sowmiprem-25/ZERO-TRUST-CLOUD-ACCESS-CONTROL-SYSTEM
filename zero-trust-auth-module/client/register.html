@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register | Zero-Trust Cloud Access Control System</title>
+  <meta name="description" content="Create a secure account on the Zero-Trust Cloud Access Control System." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- Background effects -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <main class="auth-page">
+    <!-- Brand -->
+    <a href="login.html" class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-name">Zero-Trust CACS</div>
+        <div class="brand-sub">Cloud Access Control System</div>
+      </div>
+    </a>
+
+    <!-- Auth Card -->
+    <div class="auth-card">
+      <!-- Card Header -->
+      <div class="card-header">
+        <div class="badge">🔐 &nbsp;Secure Registration</div>
+        <h1>Create Account</h1>
+        <p>Join the Zero-Trust security network</p>
+      </div>
+
+      <!-- Alert -->
+      <div id="alert" class="alert" role="alert"></div>
+
+      <!-- Form -->
+      <form class="auth-form" id="registerForm" novalidate>
+
+        <!-- Name -->
+        <div class="form-group" id="nameGroup">
+          <label for="name">
+            <span class="label-icon">👤</span> Full Name
+          </label>
+          <div class="input-wrapper">
+            <span class="input-icon">👤</span>
+            <input type="text" id="name" name="name" placeholder="John Doe" autocomplete="name"
+              aria-describedby="nameError" />
+          </div>
+          <span class="field-error" id="nameError">Name must be at least 2 characters.</span>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group" id="emailGroup">
+          <label for="email">
+            <span class="label-icon">📧</span> Email Address
+          </label>
+          <div class="input-wrapper">
+            <span class="input-icon">📧</span>
+            <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email"
+              aria-describedby="emailError" />
+          </div>
+          <span class="field-error" id="emailError">Enter a valid email address.</span>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group" id="passwordGroup">
+          <label for="password">
+            <span class="label-icon">🔑</span> Password
+          </label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="password" name="password" placeholder="Min. 6 characters"
+              autocomplete="new-password" aria-describedby="passwordError" />
+            <button type="button" class="pwd-toggle" id="togglePwd" aria-label="Toggle password visibility">👁</button>
+          </div>
+          <span class="field-error" id="passwordError">Password must be at least 6 characters.</span>
+        </div>
+
+        <!-- Role -->
+        <div class="form-group" id="roleGroup">
+          <label for="role">
+            <span class="label-icon">🎭</span> Access Role
+          </label>
+          <div class="input-wrapper">
+            <span class="input-icon">🎭</span>
+            <select id="role" name="role" aria-describedby="roleError">
+              <option value="">— Select Role —</option>
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+              <option value="guest">Guest</option>
+            </select>
+          </div>
+          <span class="field-error" id="roleError">Please select a role.</span>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span class="btn-spinner" id="spinner"></span>
+          <span id="btnText">🚀 &nbsp;Register Securely</span>
+        </button>
+      </form>
+
+      <div class="divider">or</div>
+
+      <div class="card-footer">
+        Already have an account? <a href="login.html">Sign In</a>
+      </div>
+    </div>
+
+    <div class="security-info">
+      🔒 &nbsp;Encrypted · JWT Secured · bcrypt Hashed
+    </div>
+  </main>
+
+  <script>
+    const API = 'http://localhost:5000';
+
+    // Toggle password visibility
+    document.getElementById('togglePwd').addEventListener('click', () => {
+      const pwd = document.getElementById('password');
+      const btn = document.getElementById('togglePwd');
+      if (pwd.type === 'password') {
+        pwd.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        pwd.type = 'password';
+        btn.textContent = '👁';
+      }
+    });
+
+    // Show alert
+    function showAlert(message, type) {
+      const el = document.getElementById('alert');
+      el.className = `alert ${type} show`;
+      el.innerHTML = (type === 'success' ? '✅' : '❌') + ' &nbsp;' + message;
+      setTimeout(() => { el.className = 'alert'; }, 5000);
+    }
+
+    // Validate & mark error
+    function validate(id, groupId, condition) {
+      const group = document.getElementById(groupId);
+      if (!condition) {
+        group.classList.add('has-error');
+        return false;
+      }
+      group.classList.remove('has-error');
+      return true;
+    }
+
+    // Clear errors on input
+    ['name', 'email', 'password', 'role'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        const group = document.getElementById(id + 'Group');
+        group.classList.remove('has-error');
+      });
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+
+      // Client-side validation
+      let valid = true;
+      valid = validate('name', 'nameGroup', name.length >= 2) && valid;
+      valid = validate('email', 'emailGroup', /^\S+@\S+\.\S+$/.test(email)) && valid;
+      valid = validate('password', 'passwordGroup', password.length >= 6) && valid;
+      valid = validate('role', 'roleGroup', role !== '') && valid;
+
+      if (!valid) return;
+
+      // Loading state
+      const btn = document.getElementById('submitBtn');
+      const spinner = document.getElementById('spinner');
+      const btnText = document.getElementById('btnText');
+      btn.disabled = true;
+      spinner.style.display = 'block';
+      btnText.textContent = 'Registering…';
+
+      try {
+        const res = await fetch(`${API}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, role }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          // Store token
+          localStorage.setItem('zt_token', data.token);
+          localStorage.setItem('zt_user', JSON.stringify(data.user));
+          showAlert('Registration successful! Redirecting…', 'success');
+          setTimeout(() => { window.location.href = data.user.role + '-dashboard.html'; }, 1200);
+        } else {
+          showAlert(data.message || 'Registration failed.', 'error');
+        }
+      } catch (err) {
+        showAlert('Unable to connect to the server. Please try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+        btnText.innerHTML = '🚀 &nbsp;Register Securely';
+      }
+    });
+  </script>
+</body>
+
+</html>

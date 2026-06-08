@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud Services Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .service-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .service-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .service-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .service-title {
+            color: var(--text-light);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .service-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            flex: 1;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-launch {
+            align-self: flex-start;
+            background: rgba(148, 137, 121, 0.15);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 0.6rem 1.2rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .btn-launch:hover {
+            background: var(--accent);
+            color: var(--bg-main);
+        }
+
+        .role-badge {
+            display: inline-block;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="dashboard-page">
+        <nav class="dash-nav">
+            <a href="#" class="nav-brand" id="backLink">
+                <div class="brand-icon">☁️</div>
+                <div>
+                    <div class="brand-name">Zero-Trust CACS</div>
+                    <div class="brand-sub">⬅ Back to Profile</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <span class="nav-user-role" id="userRoleBadge"></span>
+                <button class="btn-logout" id="logoutBtn">🚪 Logout</button>
+            </div>
+        </nav>
+
+        <main class="dash-content">
+            <div class="dash-hero" style="text-align: center;">
+                <h1>Cloud Resource <span>Services</span></h1>
+                <p>Welcome to the secure portal. Access is contingent on policy evaluation.</p>
+            </div>
+
+            <div class="service-grid" id="serviceGrid">
+                <!-- Data populated dynamically -->
+            </div>
+        </main>
+
+        <footer class="dash-footer">
+            🛡️ &nbsp;Zero-Trust Cloud Access Control System · Module 4: Cloud Resources · v1.0.0
+        </footer>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('zt_token');
+        const user = JSON.parse(localStorage.getItem('zt_user') || '{}');
+
+        if (!token) { window.location.href = 'login.html'; }
+
+        // Set back link dynamically based on role
+        document.getElementById('backLink').href = `${user.role || 'user'}-dashboard.html`;
+
+        const badge = document.getElementById('userRoleBadge');
+        badge.textContent = `Current Role: ${user.role ? user.role.toUpperCase() : 'UNKNOWN'}`;
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('zt_token');
+            localStorage.removeItem('zt_user');
+            window.location.href = 'login.html';
+        });
+
+        function renderServices() {
+            const grid = document.getElementById('serviceGrid');
+
+            let servicesHtml = '';
+
+            // Service: Cloud File Storage
+            // Visible to all, but access inside might be restricted
+            servicesHtml += `
+                <div class="service-card">
+                    <div class="service-icon">📁</div>
+                    <div class="service-title">Cloud File Storage</div>
+                    <div class="service-desc">Secure file bucket for uploading, viewing, and downloading critical encrypted files.</div>
+                    <a href="files.html" class="btn-launch">Access Vault -></a>
+                </div>
+            `;
+
+            // Service: Database Node
+            servicesHtml += `
+                <div class="service-card">
+                    <div class="service-icon">🗄️</div>
+                    <div class="service-title">Database Terminal</div>
+                    <div class="service-desc">Secure terminal for querying system health and records. Roles determine visibility depth.</div>
+                    <a href="database.html" class="btn-launch">Access Terminal -></a>
+                </div>
+            `;
+
+            // Service: Orchestration (Simulated Link back to module 3)
+            if (user.role === 'admin' || user.role === 'user') {
+                servicesHtml += `
+                <div class="service-card">
+                    <div class="service-icon">⚙️</div>
+                    <div class="service-title">Orchestration</div>
+                    <div class="service-desc">System micro-services status and routing configuration panel.</div>
+                    <a href="security-dashboard.html" class="btn-launch">Security Engine -></a>
+                </div>
+                `;
+            }
+
+            grid.innerHTML = servicesHtml;
+        }
+
+        renderServices();
+    </script>
+</body>
+
+</html>

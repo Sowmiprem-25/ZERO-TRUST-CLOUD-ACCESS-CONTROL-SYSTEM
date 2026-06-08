@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | Zero-Trust Cloud Access Control System</title>
+    <meta name="description" content="Secure user dashboard for the Zero-Trust Cloud Access Control System." />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div class="dashboard-page">
+
+        <!-- Navigation Bar -->
+        <nav class="dash-nav">
+            <a href="#" class="nav-brand">
+                <div class="brand-icon">🛡️</div>
+                <div>
+                    <div class="brand-name">Zero-Trust CACS</div>
+                    <div class="brand-sub">Cloud Access Control</div>
+                </div>
+            </a>
+
+            <div class="nav-user">
+                <div class="nav-user-info">
+                    <span class="nav-user-name" id="navName">Loading…</span>
+                    <span class="nav-user-role" id="navRole">—</span>
+                </div>
+                <div class="avatar" id="navAvatar">?</div>
+                <button class="btn-logout" id="logoutBtn">
+                    🚪 Logout
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="dash-content">
+
+            <!-- Hero -->
+            <div class="dash-hero">
+                <h1>Welcome, <span id="heroName">User</span> 👋</h1>
+                <p>
+                    <span class="pulse-dot"></span>
+                    Session active · Zero-Trust verification passed · All systems secure
+                </p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon">👤</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Full Name</div>
+                        <div class="stat-value" id="statName">—</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📧</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Email</div>
+                        <div class="stat-value" id="statEmail">—</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">🎭</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Access Role</div>
+                        <div class="stat-value" id="statRole">—</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <div class="stat-label">Member Since</div>
+                        <div class="stat-value" id="statDate">—</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Profile + Token Panel -->
+            <div class="profile-section">
+
+                <!-- User Profile -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">🪪</div>
+                        <div class="panel-title">Identity Profile</div>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-key">User ID</span>
+                        <span class="info-val" id="userId">—</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Name</span>
+                        <span class="info-val" id="profileName">—</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Email</span>
+                        <span class="info-val" id="profileEmail">—</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Role</span>
+                        <span class="info-val">
+                            <span class="role-badge" id="profileRoleBadge">—</span>
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Joined</span>
+                        <span class="info-val" id="profileDate">—</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Auth Method</span>
+                        <span class="info-val">JWT + bcrypt</span>
+                    </div>
+                </div>
+
+                <!-- Trust & Token -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">🔐</div>
+                        <div class="panel-title">Security Status</div>
+                    </div>
+
+                    <div class="trust-score">
+                        <div class="score-ring">
+                            <span class="score-num">92</span>
+                        </div>
+                        <span class="score-label">Trust Score</span>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <div class="info-row">
+                            <span class="info-key">Session</span>
+                            <span class="info-val" style="color:#5cb85c;">● Active</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Token Expiry</span>
+                            <span class="info-val">24 hours</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Encryption</span>
+                            <span class="info-val">HS256</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <div class="stat-label" style="margin-bottom:6px;">Active JWT Token</div>
+                        <div class="token-box" id="tokenBox">Loading token…</div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="dash-footer">
+            🛡️ &nbsp;Zero-Trust Cloud Access Control System · Module 1: Authentication · v1.0.0
+        </footer>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+
+        // ─── Guard: redirect if no token ─────────────────────────────────────────
+        const token = localStorage.getItem('zt_token');
+        if (!token) { window.location.href = 'login.html'; }
+
+        // ─── Logout ───────────────────────────────────────────────────────────────
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('zt_token');
+            localStorage.removeItem('zt_user');
+            window.location.href = 'login.html';
+        });
+
+        // ─── Helpers ──────────────────────────────────────────────────────────────
+        function formatDate(iso) {
+            return new Date(iso).toLocaleDateString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric'
+            });
+        }
+
+        function renderUser(user) {
+            const initial = (user.name || '?')[0].toUpperCase();
+
+            // Nav
+            document.getElementById('navName').textContent = user.name;
+            document.getElementById('navRole').textContent = user.role.toUpperCase();
+            document.getElementById('navAvatar').textContent = initial;
+
+            // Hero
+            document.getElementById('heroName').textContent = user.name.split(' ')[0];
+
+            // Stats
+            document.getElementById('statName').textContent = user.name;
+            document.getElementById('statEmail').textContent = user.email;
+            document.getElementById('statRole').textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+            document.getElementById('statDate').textContent = formatDate(user.createdAt);
+
+            // Profile
+            document.getElementById('userId').textContent = user.id;
+            document.getElementById('profileName').textContent = user.name;
+            document.getElementById('profileEmail').textContent = user.email;
+            document.getElementById('profileDate').textContent = formatDate(user.createdAt);
+
+            const badge = document.getElementById('profileRoleBadge');
+            badge.textContent = user.role.toUpperCase();
+            badge.className = `role-badge ${user.role}`;
+
+            // Token
+            document.getElementById('tokenBox').textContent = token;
+        }
+
+        // ─── Fetch dashboard from protected API ───────────────────────────────────
+        async function loadDashboard() {
+            try {
+                const res = await fetch(`${API}/api/dashboard`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    // Token invalid or expired
+                    localStorage.removeItem('zt_token');
+                    localStorage.removeItem('zt_user');
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                renderUser(data.user);
+
+                // Update stored user
+                localStorage.setItem('zt_user', JSON.stringify(data.user));
+
+            } catch (err) {
+                // Fallback: use cached user data from localStorage
+                const cached = localStorage.getItem('zt_user');
+                if (cached) {
+                    renderUser(JSON.parse(cached));
+                    document.getElementById('tokenBox').textContent = token;
+                } else {
+                    window.location.href = 'login.html';
+                }
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+
+</html>
